@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PompCalc — Kalkulator Daya Pompa</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --sky: #38bdf8; --sky-dark: #0284c7; --ocean: #0ea5e9;
+    --water: #7dd3fc; --wave: #bae6fd; --sun: #fbbf24; --sun-bright: #f59e0b;
+    --white: #ffffff; --panel: #f0f9ff; --card: #ffffff;
+    --text: #0c4a6e; --text-muted: #0369a1; --accent: #e0f2fe;
+    --border: #bae6fd; --red: #f87171; --red-dark: #dc2626;
+  }
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: linear-gradient(160deg, #e0f2fe 0%, #bae6fd 40%, #7dd3fc 100%);
+    min-height: 100vh; color: var(--text); overflow-x: hidden;
+  }
+  .clouds { position: fixed; top: 0; left: 0; width: 100%; pointer-events: none; z-index: 0; }
+  .cloud { position: absolute; background: white; border-radius: 50px; opacity: 0.8; }
+  .cloud::before, .cloud::after { content: ''; position: absolute; background: white; border-radius: 50%; }
+  .c1 { width: 120px; height: 40px; top: 40px; left: -140px; animation: drift 22s linear infinite; }
+  .c1::before { width: 60px; height: 60px; top: -30px; left: 20px; }
+  .c1::after  { width: 80px; height: 50px; top: -25px; left: 40px; }
+  .c2 { width: 80px; height: 30px; top: 90px; left: -100px; animation: drift 30s linear infinite 6s; opacity: 0.6; }
+  .c2::before { width: 40px; height: 40px; top: -20px; left: 10px; }
+  .c2::after  { width: 55px; height: 35px; top: -18px; left: 28px; }
+  .c3 { width: 150px; height: 45px; top: 20px; left: -170px; animation: drift 18s linear infinite 12s; opacity: 0.7; }
+  .c3::before { width: 70px; height: 70px; top: -35px; left: 25px; }
+  .c3::after  { width: 90px; height: 55px; top: -30px; left: 50px; }
+  @keyframes drift { to { transform: translateX(calc(100vw + 200px)); } }
+  .sun {
+    position: fixed; top: 30px; right: 60px; width: 70px; height: 70px;
+    background: var(--sun); border-radius: 50%; z-index: 0;
+    box-shadow: 0 0 0 12px #fde68a, 0 0 0 24px #fef3c733;
+    animation: pulse-sun 3s ease-in-out infinite;
+  }
+  @keyframes pulse-sun {
+    0%,100% { box-shadow: 0 0 0 12px #fde68a, 0 0 0 24px #fef3c733; }
+    50%      { box-shadow: 0 0 0 18px #fde68a, 0 0 0 34px #fef3c733; }
+  }
+  .wrapper { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 32px 20px 60px; }
+  header { text-align: center; margin-bottom: 36px; }
+  .logo { font-size: 42px; font-weight: 900; letter-spacing: -1px; color: var(--sky-dark); text-shadow: 3px 3px 0 #0284c744; }
+  .logo span { color: var(--sun-bright); }
+  .subtitle { font-size: 15px; color: var(--text-muted); margin-top: 4px; font-weight: 600; }
+  .main-grid { display: grid; grid-template-columns: 380px 1fr; gap: 24px; align-items: start; }
+  .panel { background: var(--white); border-radius: 24px; border: 2px solid var(--border); padding: 28px 24px; box-shadow: 0 8px 32px #0ea5e922; }
+  .panel-title { font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+  .panel-title::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--sky); }
+  .input-group { margin-bottom: 20px; }
+  .input-label { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .unit-badge { font-size: 11px; background: var(--accent); color: var(--sky-dark); padding: 2px 8px; border-radius: 20px; font-weight: 700; font-family: 'Space Mono', monospace; }
+  .input-row { display: flex; gap: 8px; align-items: center; }
+  input[type="number"] { flex: 1; padding: 10px 14px; border: 2px solid var(--border); border-radius: 12px; font-size: 16px; font-weight: 700; font-family: 'Space Mono', monospace; color: var(--text); background: var(--panel); outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+  input[type="number"]:focus { border-color: var(--sky); box-shadow: 0 0 0 3px #38bdf822; }
+  input[type="number"].error { border-color: var(--red); box-shadow: 0 0 0 3px #f8717122; }
+  .unit-select { padding: 10px 10px; border: 2px solid var(--border); border-radius: 12px; font-size: 13px; font-weight: 700; color: var(--text); background: var(--panel); cursor: pointer; outline: none; font-family: 'Nunito', sans-serif; transition: border-color 0.2s; }
+  .unit-select:focus { border-color: var(--sky); }
+  .slider-wrap { margin-top: 8px; }
+  input[type="range"] { width: 100%; -webkit-appearance: none; appearance: none; height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--sky) 0%, var(--sky) var(--pct,50%), var(--accent) var(--pct,50%), var(--accent) 100%); outline: none; cursor: pointer; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--white); border: 3px solid var(--sky); cursor: pointer; box-shadow: 0 2px 8px #0ea5e944; transition: transform 0.15s; }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+  .slider-hints { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); margin-top: 4px; font-family: 'Space Mono', monospace; }
+  .hint { font-size: 11px; color: var(--text-muted); margin-top: 6px; background: var(--accent); border-radius: 8px; padding: 6px 10px; line-height: 1.5; }
+  .err-msg { font-size: 12px; color: var(--red-dark); margin-top: 4px; display: none; font-weight: 600; }
+  .err-msg.show { display: block; }
+  .btn-calc { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--ocean), var(--sky-dark)); color: white; border: none; border-radius: 14px; font-size: 17px; font-weight: 900; cursor: pointer; letter-spacing: 0.5px; transition: transform 0.15s, box-shadow 0.15s; box-shadow: 0 4px 16px #0284c766; margin-top: 8px; font-family: 'Nunito', sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn-calc:hover { transform: translateY(-2px); box-shadow: 0 8px 24px #0284c788; }
+  .btn-calc:active { transform: scale(0.97); }
+  .btn-reset { width: 100%; padding: 10px; background: transparent; color: var(--text-muted); border: 2px solid var(--border); border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 10px; font-family: 'Nunito', sans-serif; transition: background 0.15s; }
+  .btn-reset:hover { background: var(--accent); }
+  .scene-panel { background: var(--white); border-radius: 24px; border: 2px solid var(--border); padding: 24px; box-shadow: 0 8px 32px #0ea5e922; }
+  #scene-svg { width: 100%; height: 380px; display: block; border-radius: 16px; overflow: hidden; background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 55%, #86efac 55%, #4ade80 100%); }
+  .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+  .result-card { background: var(--panel); border-radius: 16px; border: 2px solid var(--border); padding: 16px 18px; transition: transform 0.3s, box-shadow 0.3s; }
+  .result-card.highlight { background: linear-gradient(135deg, #dbeafe, #e0f2fe); border-color: var(--sky); transform: translateY(-3px); box-shadow: 0 6px 20px #38bdf833; }
+  .rc-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 6px; }
+  .rc-value { font-size: 26px; font-weight: 900; color: var(--sky-dark); font-family: 'Space Mono', monospace; transition: all 0.5s; }
+  .rc-unit { font-size: 14px; font-weight: 400; color: var(--text-muted); }
+  .gauge-wrap { margin-top: 18px; }
+  .gauge-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 8px; }
+  .gauge-bar-bg { height: 22px; background: var(--accent); border-radius: 11px; overflow: hidden; border: 2px solid var(--border); position: relative; }
+  .gauge-bar-fill { height: 100%; border-radius: 9px; background: linear-gradient(90deg, #38bdf8, #0284c7, #0ea5e9); width: 0%; transition: width 1s cubic-bezier(.22,1,.36,1); position: relative; overflow: hidden; }
+  .gauge-bar-fill::after { content: ''; position: absolute; top: 0; left: -100%; width: 60%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent); animation: shimmer 2s infinite; }
+  @keyframes shimmer { to { left: 200%; } }
+  .gauge-ticks { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); margin-top: 4px; font-family: 'Space Mono', monospace; }
+  .formula-box { background: var(--panel); border-radius: 14px; border: 2px dashed var(--border); padding: 14px 16px; margin-top: 16px; font-family: 'Space Mono', monospace; font-size: 12px; color: var(--text-muted); line-height: 1.8; }
+  .formula-box strong { color: var(--sky-dark); }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+  .empty-state .big-icon { font-size: 52px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; line-height: 1.6; }
+  @keyframes pop-in { from { opacity: 0; transform: scale(0.8) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+  .pop-in { animation: pop-in 0.4s cubic-bezier(.34,1.56,.64,1) both; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  footer { text-align: center; margin-top: 40px; font-size: 12px; color: var(--text-muted); line-height: 1.8; }
+  @media (max-width: 768px) { .main-grid { grid-template-columns: 1fr; } .sun { display: none; } }
+
+  /* ── water particle travelling UPWARD inside vertical pipe ── */
+  @keyframes rise {
+    0%   { transform: translateY(0px);   opacity: 0; }
+    10%  { opacity: 1; }
+    90%  { opacity: 1; }
+    100% { transform: translateY(-160px); opacity: 0; }
+  }
+  .bubble { animation: rise 1.4s ease-in infinite; }
+
+  /* arrow flow along bottom pipe (reservoir → pump): moves RIGHT */
+  @keyframes flow-right {
+    0%   { transform: translateX(0px);  opacity: 0; }
+    10%  { opacity: 1; }
+    90%  { opacity: 1; }
+    100% { transform: translateX(80px); opacity: 0; }
+  }
+  .drop-right { animation: flow-right 1s ease-in infinite; }
+
+  /* arrow flow along top pipe (pump outlet → tank): moves RIGHT */
+  @keyframes flow-right2 {
+    0%   { transform: translateX(0px);   opacity: 0; }
+    10%  { opacity: 1; }
+    90%  { opacity: 1; }
+    100% { transform: translateX(100px); opacity: 0; }
+  }
+  .drop-right2 { animation: flow-right2 1.1s ease-in infinite; }
+</style>
+</head>
+<body>
+
+<div class="clouds">
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+  <div class="cloud c3"></div>
+</div>
+<div class="sun"></div>
+
+<div class="wrapper">
+  <header>
+    <div class="logo">Pomp<span>Calc</span> 💧</div>
+    <div class="subtitle">Estimasi Daya Listrik Pompa Air · Mekanika Fluida</div>
+  </header>
+
+  <div class="main-grid">
+    <!-- LEFT: Input -->
+    <div class="panel">
+      <div class="panel-title">Parameter Input</div>
+
+      <div class="input-group">
+        <div class="input-label">
+          <span>Debit Air <em>(Q)</em></span>
+          <span class="unit-badge" id="q-unit-badge">m³/s</span>
+        </div>
+        <div class="input-row">
+          <input type="number" id="q-val" min="0" step="0.001" placeholder="0.050">
+          <select class="unit-select" id="q-unit" onchange="syncUnits()">
+            <option value="m3s">m³/s</option>
+            <option value="m3dtk">m³/dtk</option>
+            <option value="ls">L/s</option>
+            <option value="m3h">m³/jam</option>
+          </select>
+        </div>
+        <div class="slider-wrap">
+          <input type="range" id="q-slider" min="0" max="100" step="1" value="5" oninput="sliderSync('q')">
+          <div class="slider-hints"><span>0</span><span id="q-max-label">100 L/s</span></div>
+        </div>
+        <div class="err-msg" id="q-err">⚠ Debit harus lebih dari 0</div>
+        <div class="hint">Volume air yang dipompa per satuan waktu</div>
+      </div>
+
+      <div class="input-group">
+        <div class="input-label">
+          <span>Head Pompa <em>(H)</em></span>
+          <span class="unit-badge">meter (m)</span>
+        </div>
+        <div class="input-row">
+          <input type="number" id="h-val" min="0" step="0.5" placeholder="20">
+        </div>
+        <div class="slider-wrap">
+          <input type="range" id="h-slider" min="0" max="200" step="1" value="20" oninput="sliderSync('h')">
+          <div class="slider-hints"><span>0 m</span><span>200 m</span></div>
+        </div>
+        <div class="err-msg" id="h-err">⚠ Head harus lebih dari 0</div>
+        <div class="hint">Ketinggian total yang harus diatasi pompa</div>
+      </div>
+
+      <div class="input-group">
+        <div class="input-label">
+          <span>Efisiensi Pompa <em>(η)</em></span>
+          <span class="unit-badge" id="eff-badge">70%</span>
+        </div>
+        <div class="input-row">
+          <input type="number" id="eff-val" min="1" max="100" step="1" placeholder="70" value="70">
+        </div>
+        <div class="slider-wrap">
+          <input type="range" id="eff-slider" min="1" max="100" step="1" value="70" oninput="sliderSync('eff')">
+          <div class="slider-hints"><span>1%</span><span>100%</span></div>
+        </div>
+        <div class="err-msg" id="eff-err">⚠ Efisiensi antara 1% – 100%</div>
+      </div>
+
+      <button class="btn-calc" onclick="calculate()">⚡ Hitung Daya Pompa</button>
+      <button class="btn-reset" onclick="resetAll()">↺ Reset</button>
+    </div>
+
+    <!-- RIGHT: Scene + Result -->
+    <div class="scene-panel">
+      <div class="panel-title">Visualisasi Sistem Pompa</div>
+
+      <!--
+        LAYOUT (kiri → kanan, bawah → atas):
+          [Reservoir bawah kiri] --pipa bawah--> [Pompa tengah bawah]
+                                                      |  pipa vertikal naik
+                                              [Tangki atas kanan]
+        Air mengalir: Reservoir → Pompa → naik → Tangki atas
+      -->
+      <svg id="scene-svg" viewBox="0 0 500 380" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#bae6fd"/>
+            <stop offset="100%" stop-color="#e0f2fe"/>
+          </linearGradient>
+          <linearGradient id="groundG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#86efac"/>
+            <stop offset="100%" stop-color="#4ade80"/>
+          </linearGradient>
+          <linearGradient id="waterG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#7dd3fc"/>
+            <stop offset="100%" stop-color="#0ea5e9"/>
+          </linearGradient>
+          <linearGradient id="pipeG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#cbd5e1"/>
+            <stop offset="100%" stop-color="#94a3b8"/>
+          </linearGradient>
+          <linearGradient id="pipeGH" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#cbd5e1"/>
+            <stop offset="100%" stop-color="#94a3b8"/>
+          </linearGradient>
+          <clipPath id="resClip"><rect x="20" y="250" width="110" height="90"/></clipPath>
+          <clipPath id="tankClip"><rect id="tankClipR" x="360" y="80" width="100" height="110"/></clipPath>
+        </defs>
+
+        <!-- Sky -->
+        <rect x="0" y="0" width="500" height="280" fill="url(#skyG)"/>
+        <!-- Ground -->
+        <rect x="0" y="278" width="500" height="102" fill="url(#groundG)"/>
+        <!-- Ground bumps -->
+        <ellipse cx="90"  cy="278" rx="70" ry="9" fill="#4ade80" opacity="0.5"/>
+        <ellipse cx="280" cy="278" rx="90" ry="8" fill="#4ade80" opacity="0.4"/>
+        <ellipse cx="430" cy="278" rx="55" ry="9" fill="#4ade80" opacity="0.5"/>
+
+        <!-- ══════════════════════════════════════
+             RESERVOIR (kiri bawah, di dalam tanah)
+             ══════════════════════════════════════ -->
+        <!-- dinding -->
+        <rect x="18" y="248" width="114" height="100" rx="10" fill="#0369a1" opacity="0.08"/>
+        <rect x="18" y="248" width="114" height="100" rx="10" fill="none" stroke="#0284c7" stroke-width="2.5"/>
+        <!-- air di reservoir -->
+        <rect x="20" y="278" width="110" height="68" fill="url(#waterG)" opacity="0.8" clip-path="url(#resClip)"/>
+        <!-- gelombang reservoir -->
+        <g clip-path="url(#resClip)">
+          <path d="M10,278 Q37,270 64,278 Q91,286 118,278 Q145,270 172,278 V290 H10Z" fill="#38bdf8" opacity="0.55">
+            <animateTransform attributeName="transform" type="translate" values="0,0;-54,0" dur="3s" repeatCount="indefinite"/>
+          </path>
+        </g>
+        <text x="75" y="266" text-anchor="middle" font-family="Nunito" font-size="12" font-weight="700" fill="#0369a1">Reservoir</text>
+        <text x="75" y="358" text-anchor="middle" font-family="Nunito" font-size="10" fill="#166534">(Sumber Air)</text>
+
+        <!-- ══════════════════════════════════
+             PIPA HISAP (reservoir → pompa, horizontal bawah)
+             ══════════════════════════════════ -->
+        <!-- pipa -->
+        <rect x="128" y="282" width="82" height="14" rx="4" fill="url(#pipeGH)"/>
+        <rect x="128" y="283" width="82" height="4"  rx="2" fill="white" opacity="0.2"/>
+        <!-- air di dalam pipa hisap -->
+        <rect x="130" y="284" width="78" height="10" rx="2" fill="#38bdf8" opacity="0.5"/>
+        <!-- partikel air bergerak KE KANAN (reservoir → pompa) -->
+        <g id="drops-in" opacity="0">
+          <circle class="drop-right" cx="138" cy="289" r="4" fill="#38bdf8" opacity="0.9" style="animation-delay:0s"/>
+          <circle class="drop-right" cx="155" cy="289" r="3.5" fill="#7dd3fc" opacity="0.8" style="animation-delay:0.33s"/>
+          <circle class="drop-right" cx="172" cy="289" r="4" fill="#38bdf8" opacity="0.9" style="animation-delay:0.66s"/>
+        </g>
+        <!-- panah arah aliran: pipa bawah → kanan -->
+        <polygon points="185,289 176,284 176,294" fill="#0284c7" opacity="0.7"/>
+        <!-- label Q -->
+        <rect x="138" y="265" width="56" height="18" rx="5" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.5"/>
+        <text id="q-label" x="166" y="278" text-anchor="middle" font-family="Space Mono" font-size="10" font-weight="700" fill="#0369a1">Q = ?</text>
+
+        <!-- ══════════════════════════════════
+             POMPA (tengah bawah)
+             ══════════════════════════════════ -->
+        <g id="pump-body">
+          <!-- casing pompa -->
+          <rect x="206" y="255" width="78" height="78" rx="14" fill="#1e3a8a"/>
+          <rect x="209" y="258" width="72" height="34" rx="8"  fill="#1d4ed8"/>
+          <!-- lingkaran motor -->
+          <circle cx="245" cy="298" r="24" fill="#1e3a8a"/>
+          <circle cx="245" cy="298" r="17" fill="#1d4ed8"/>
+          <!-- baling-baling (impeller) -->
+          <g id="impeller" style="transform-origin:245px 298px">
+            <line x1="245" y1="281" x2="245" y2="289" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+            <line x1="245" y1="307" x2="245" y2="315" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+            <line x1="228" y1="298" x2="236" y2="298" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+            <line x1="254" y1="298" x2="262" y2="298" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+            <line x1="232" y1="286" x2="238" y2="292" stroke="#93c5fd" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="252" y1="304" x2="258" y2="310" stroke="#93c5fd" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="258" y1="286" x2="252" y2="292" stroke="#93c5fd" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="238" y1="304" x2="232" y2="310" stroke="#93c5fd" stroke-width="2.5" stroke-linecap="round"/>
+          </g>
+          <!-- baut sudut -->
+          <circle cx="213" cy="262" r="3" fill="#93c5fd" opacity="0.6"/>
+          <circle cx="279" cy="262" r="3" fill="#93c5fd" opacity="0.6"/>
+          <circle cx="213" cy="326" r="3" fill="#93c5fd" opacity="0.6"/>
+          <circle cx="279" cy="326" r="3" fill="#93c5fd" opacity="0.6"/>
+          <!-- label pompa -->
+          <text x="245" y="350" text-anchor="middle" font-family="Nunito" font-size="12" font-weight="700" fill="#1e3a8a">Pompa</text>
+          <text x="245" y="362" text-anchor="middle" font-family="Nunito" font-size="10" fill="#1e3a8a" opacity="0.7">(Penggerak)</text>
+        </g>
+
+        <!-- ══════════════════════════════════
+             PIPA TEKAN VERTIKAL (pompa → atas)
+             Posisi x=280..294, y=100..260  (naik ke atas)
+             ══════════════════════════════════ -->
+        <rect x="280" y="100" width="14" height="162" rx="4" fill="url(#pipeG)"/>
+        <rect x="281" y="100" width="4"  height="162" rx="2" fill="white" opacity="0.2"/>
+        <!-- air di dalam pipa vertikal -->
+        <rect x="282" y="102" width="10" height="158" rx="2" fill="#38bdf8" opacity="0.4"/>
+
+        <!-- panah arah aliran: pipa vertikal ↑ -->
+        <polygon points="287,138 282,150 292,150" fill="#0284c7" opacity="0.7"/>
+
+        <!-- partikel air bergerak KE ATAS -->
+        <g id="bubbles" opacity="0">
+          <circle class="bubble" cx="287" cy="245" r="4.5" fill="#38bdf8" opacity="0.9" style="animation-delay:0s"/>
+          <circle class="bubble" cx="287" cy="210" r="4"   fill="#7dd3fc" opacity="0.8" style="animation-delay:0.47s"/>
+          <circle class="bubble" cx="287" cy="170" r="4.5" fill="#38bdf8" opacity="0.9" style="animation-delay:0.94s"/>
+        </g>
+
+        <!-- panah HEAD (kiri pipa vertikal) -->
+        <line x1="265" y1="108" x2="265" y2="258" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5,3"/>
+        <polygon points="265,103 261,115 269,115" fill="#f59e0b"/>
+        <polygon points="265,263 261,251 269,251" fill="#f59e0b"/>
+        <!-- label H -->
+        <rect x="225" y="173" width="56" height="22" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+        <text id="head-txt" x="253" y="188" text-anchor="middle" font-family="Space Mono" font-size="11" font-weight="700" fill="#92400e">H = ?</text>
+
+        <!-- ══════════════════════════════════
+             PIPA HORIZONTAL ATAS (pompa outlet → tangki)
+             ══════════════════════════════════ -->
+        <rect x="292" y="100" width="72" height="14" rx="4" fill="url(#pipeGH)"/>
+        <rect x="292" y="101" width="72" height="4"  rx="2" fill="white" opacity="0.2"/>
+        <!-- air di dalam pipa atas -->
+        <rect x="294" y="102" width="68" height="10" rx="2" fill="#38bdf8" opacity="0.5"/>
+        <!-- panah arah aliran: pipa atas → kanan menuju tangki -->
+        <polygon points="350,107 340,102 340,112" fill="#0284c7" opacity="0.7"/>
+        <!-- partikel bergerak KE KANAN menuju tangki -->
+        <g id="drops-out" opacity="0">
+          <circle class="drop-right2" cx="300" cy="107" r="4"   fill="#38bdf8" opacity="0.9" style="animation-delay:0s"/>
+          <circle class="drop-right2" cx="320" cy="107" r="3.5" fill="#7dd3fc" opacity="0.8" style="animation-delay:0.37s"/>
+          <circle class="drop-right2" cx="340" cy="107" r="4"   fill="#38bdf8" opacity="0.9" style="animation-delay:0.74s"/>
+        </g>
+
+        <!-- ══════════════════════════════════
+             TANGKI ATAS (kanan)
+             ══════════════════════════════════ -->
+        <rect x="360" y="78" width="108" height="132" rx="10" fill="#0369a1" opacity="0.08"/>
+        <rect x="360" y="78" width="108" height="132" rx="10" fill="none" stroke="#0284c7" stroke-width="2.5"/>
+        <!-- air di tangki -->
+        <rect id="tank-water" x="362" y="145" width="104" height="63" fill="url(#waterG)" opacity="0.8" clip-path="url(#tankClip)"/>
+        <!-- gelombang tangki -->
+        <g clip-path="url(#tankClip)">
+          <path id="tank-wave" d="M350,145 Q378,137 406,145 Q434,153 462,145 Q490,137 518,145 V158 H350Z" fill="#38bdf8" opacity="0.5">
+            <animateTransform attributeName="transform" type="translate" values="0,0;-56,0" dur="2.5s" repeatCount="indefinite"/>
+          </path>
+        </g>
+        <!-- label tangki -->
+        <text x="414" y="68" text-anchor="middle" font-family="Nunito" font-size="12" font-weight="700" fill="#0369a1">Tangki Atas</text>
+
+        <!-- badge efisiensi -->
+        <rect x="30" y="190" width="90" height="32" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+        <text x="75" y="203" text-anchor="middle" font-family="Nunito"    font-size="10" font-weight="700" fill="#92400e">Efisiensi (η)</text>
+        <text id="eff-label" x="75" y="216" text-anchor="middle" font-family="Space Mono" font-size="12" font-weight="700" fill="#b45309">70%</text>
+
+        <!-- power badge removed -->
+
+        <!-- arah aliran label -->
+        <text x="166" y="310" text-anchor="middle" font-family="Nunito" font-size="10" fill="#0369a1" opacity="0.7">Aliran masuk</text>
+        <text x="287" y="240" text-anchor="middle" font-family="Nunito" font-size="9" fill="#0369a1" opacity="0" id="up-label">↑ naik</text>
+      </svg>
+
+      <!-- Hasil -->
+      <div id="result-section" style="display:none">
+        <div class="results-grid">
+          <div class="result-card pop-in">
+            <div class="rc-label">⚙️ Daya Hidrolik</div>
+            <div class="rc-value" id="r-hidro">—</div>
+            <div class="rc-unit">kW</div>
+          </div>
+          <div class="result-card highlight pop-in" style="animation-delay:0.1s">
+            <div class="rc-label">⚡ Daya Listrik</div>
+            <div class="rc-value" id="r-listrik">—</div>
+            <div class="rc-unit">kW &nbsp;(<span id="r-watt">—</span> W)</div>
+          </div>
+        </div>
+        <div class="gauge-wrap pop-in" style="animation-delay:0.2s">
+          <div class="gauge-label">Indikator Daya</div>
+          <div class="gauge-bar-bg"><div class="gauge-bar-fill" id="gauge-fill"></div></div>
+          <div class="gauge-ticks"><span>0</span><span id="g-t1"></span><span id="g-t2"></span><span id="g-max"></span></div>
+        </div>
+        <div class="formula-box pop-in" style="animation-delay:0.3s">
+          <strong>Rumus:</strong><br>
+          P<sub>hidro</sub> = ρ · g · Q · H = <span id="f-hidro">—</span><br>
+          P<sub>listrik</sub> = P<sub>hidro</sub> / η = <span id="f-listrik">—</span>
+        </div>
+      </div>
+      <div id="empty-state" class="empty-state">
+        <div class="big-icon">🔧</div>
+        <p>Masukkan nilai <strong>Debit</strong>, <strong>Head</strong>, dan <strong>Efisiensi</strong>,<br>lalu klik tombol <strong>Hitung</strong>.</p>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    PompCalc · Tugas Besar Mekanika Fluida 2025/2026<br>
+    Program Studi Teknik Fisika · Universitas Telkom
+  </footer>
+</div>
+
+<script>
+const RHO = 1000, G = 9.81;
+
+function getQinM3s() {
+  const val = parseFloat(document.getElementById('q-val').value);
+  const unit = document.getElementById('q-unit').value;
+  if (isNaN(val)) return NaN;
+  if (unit === 'ls')  return val / 1000;
+  if (unit === 'm3h') return val / 3600;
+  return val; // m3s dan m3dtk sama-sama m³/s
+}
+
+function syncUnits() {
+  const unit = document.getElementById('q-unit').value;
+  const badge = document.getElementById('q-unit-badge');
+  const maxLabel = document.getElementById('q-max-label');
+  if (unit === 'm3s')  { badge.textContent = 'm³/s';   maxLabel.textContent = '1 m³/s';    document.getElementById('q-slider').max = 100; }
+  if (unit === 'm3dtk'){ badge.textContent = 'm³/dtk'; maxLabel.textContent = '1 m³/dtk';  document.getElementById('q-slider').max = 100; }
+  if (unit === 'ls')   { badge.textContent = 'L/s';    maxLabel.textContent = '500 L/s';   document.getElementById('q-slider').max = 500; }
+  if (unit === 'm3h')  { badge.textContent = 'm³/jam'; maxLabel.textContent = '3600 m³/jam'; document.getElementById('q-slider').max = 3600; }
+}
+
+function sliderSync(which) {
+  const slider = document.getElementById(which + '-slider');
+  const pct = ((slider.value - slider.min) / (slider.max - slider.min)) * 100;
+  slider.style.setProperty('--pct', pct + '%');
+  if (which === 'q') { document.getElementById('q-val').value = slider.value; updateQLabel(); }
+  else if (which === 'h') { document.getElementById('h-val').value = slider.value; updateHeadLabel(); }
+  else if (which === 'eff') {
+    document.getElementById('eff-val').value = slider.value;
+    document.getElementById('eff-badge').textContent = slider.value + '%';
+    document.getElementById('eff-label').textContent = slider.value + '%';
+  }
+}
+
+function updateQLabel() {
+  const q = getQinM3s();
+  document.getElementById('q-label').textContent = (!isNaN(q) && q > 0) ? 'Q = ' + q.toFixed(4) + ' m³/s' : 'Q = ?';
+}
+function updateHeadLabel() {
+  const h = parseFloat(document.getElementById('h-val').value);
+  document.getElementById('head-txt').textContent = (!isNaN(h) && h > 0) ? 'H = ' + h.toFixed(1) + ' m' : 'H = ?';
+}
+
+document.getElementById('q-val').addEventListener('input', function() {
+  const v = parseFloat(this.value), sl = document.getElementById('q-slider');
+  if (!isNaN(v)) { sl.value = v; sl.style.setProperty('--pct', Math.min(100,(v-sl.min)/(sl.max-sl.min)*100)+'%'); }
+  updateQLabel();
+});
+document.getElementById('h-val').addEventListener('input', function() {
+  const v = parseFloat(this.value), sl = document.getElementById('h-slider');
+  if (!isNaN(v)) { sl.value = v; sl.style.setProperty('--pct', Math.min(100,(v-sl.min)/(sl.max-sl.min)*100)+'%'); }
+  updateHeadLabel();
+});
+document.getElementById('eff-val').addEventListener('input', function() {
+  const v = parseFloat(this.value), sl = document.getElementById('eff-slider');
+  if (!isNaN(v)) { sl.value = v; sl.style.setProperty('--pct', Math.min(100,(v-sl.min)/(sl.max-sl.min)*100)+'%'); }
+  document.getElementById('eff-badge').textContent = (isNaN(v)?'--':v)+'%';
+  document.getElementById('eff-label').textContent = (isNaN(v)?'--':v)+'%';
+});
+
+function validate() {
+  let ok = true;
+  const q = getQinM3s(), h = parseFloat(document.getElementById('h-val').value), eff = parseFloat(document.getElementById('eff-val').value);
+  if (isNaN(q)||q<=0)        { document.getElementById('q-val').classList.add('error');   document.getElementById('q-err').classList.add('show');   ok=false; }
+  else                       { document.getElementById('q-val').classList.remove('error'); document.getElementById('q-err').classList.remove('show'); }
+  if (isNaN(h)||h<=0)        { document.getElementById('h-val').classList.add('error');   document.getElementById('h-err').classList.add('show');   ok=false; }
+  else                       { document.getElementById('h-val').classList.remove('error'); document.getElementById('h-err').classList.remove('show'); }
+  if (isNaN(eff)||eff<1||eff>100) { document.getElementById('eff-val').classList.add('error');  document.getElementById('eff-err').classList.add('show');  ok=false; }
+  else                            { document.getElementById('eff-val').classList.remove('error'); document.getElementById('eff-err').classList.remove('show'); }
+  return ok ? { q, h, eff: eff/100 } : null;
+}
+
+function spinImpeller(on) {
+  const imp = document.getElementById('impeller');
+  if (on) {
+    imp.style.cssText = 'animation:spin 0.5s linear infinite reverse; transform-box:fill-box; transform-origin:center;';
+    document.getElementById('bubbles').style.opacity   = '1';
+    document.getElementById('drops-in').style.opacity  = '1';
+    document.getElementById('drops-out').style.opacity = '1';
+    document.getElementById('up-label').style.opacity  = '0.7';
+  } else {
+    imp.style.animation = 'none';
+    document.getElementById('bubbles').style.opacity   = '0';
+    document.getElementById('drops-in').style.opacity  = '0';
+    document.getElementById('drops-out').style.opacity = '0';
+    document.getElementById('up-label').style.opacity  = '0';
+  }
+}
+
+function animateTankFill(pct) {
+  const fillH = Math.max(8, Math.min(108, pct * 108));
+  const newY   = 208 - fillH;
+  document.getElementById('tank-water').setAttribute('y', newY);
+  document.getElementById('tank-water').setAttribute('height', fillH);
+  document.getElementById('tankClipR').setAttribute('y', newY);
+  const wp = document.getElementById('tank-wave');
+  wp.setAttribute('d', `M350,${newY} Q378,${newY-8} 406,${newY} Q434,${newY+8} 462,${newY} Q490,${newY-8} 518,${newY} V${newY+13} H350Z`);
+}
+
+function calculate() {
+  const vals = validate();
+  if (!vals) return;
+  const { q, h, eff } = vals;
+  const pHidro = RHO * G * q * h;
+  const pListrik = pHidro / eff;
+  const pHidroKw = pHidro / 1000;
+  const pListrikKw = pListrik / 1000;
+
+  spinImpeller(true);
+  document.getElementById('head-txt').textContent = 'H = ' + h.toFixed(1) + ' m';
+  document.getElementById('q-label').textContent   = 'Q = ' + q.toFixed(4) + ' m³/s';
+
+  animateTankFill(Math.min(1, pListrikKw / 80) * 0.85 + 0.15);
+
+  document.getElementById('r-hidro').textContent   = pHidroKw.toFixed(3);
+  document.getElementById('r-listrik').textContent = pListrikKw.toFixed(3);
+  document.getElementById('r-watt').textContent    = pListrik.toFixed(1);
+
+  const maxGauge = Math.max(100, Math.ceil(pListrikKw / 10) * 10 + 20);
+  document.getElementById('gauge-fill').style.width = Math.min(100, (pListrikKw/maxGauge)*100) + '%';
+  document.getElementById('g-t1').textContent = (maxGauge*0.25).toFixed(0)+' kW';
+  document.getElementById('g-t2').textContent = (maxGauge*0.75).toFixed(0)+' kW';
+  document.getElementById('g-max').textContent = maxGauge+' kW';
+
+  document.getElementById('f-hidro').innerHTML   = `1000 × 9.81 × ${q.toFixed(5)} × ${h.toFixed(1)} = <strong>${pHidroKw.toFixed(3)} kW</strong>`;
+  document.getElementById('f-listrik').innerHTML = `${pHidroKw.toFixed(3)} / ${eff.toFixed(2)} = <strong>${pListrikKw.toFixed(3)} kW</strong>`;
+
+  document.getElementById('empty-state').style.display   = 'none';
+  document.getElementById('result-section').style.display = 'block';
+  document.querySelectorAll('.result-card,.gauge-wrap,.formula-box').forEach(c => {
+    c.classList.remove('pop-in'); void c.offsetWidth; c.classList.add('pop-in');
+  });
+}
+
+function resetAll() {
+  ['q-val','h-val'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('eff-val').value = 70;
+  ['q-slider','h-slider','eff-slider'].forEach(id => {
+    const sl = document.getElementById(id);
+    sl.value = id==='eff-slider'?70:id==='h-slider'?20:5;
+    const pct = ((sl.value-sl.min)/(sl.max-sl.min))*100;
+    sl.style.setProperty('--pct', pct+'%');
+  });
+  document.getElementById('eff-badge').textContent = '70%';
+  document.getElementById('eff-label').textContent = '70%';
+  document.getElementById('head-txt').textContent  = 'H = ?';
+  document.getElementById('q-label').textContent   = 'Q = ?';
+  document.getElementById('empty-state').style.display    = 'block';
+  document.getElementById('result-section').style.display = 'none';
+  document.getElementById('gauge-fill').style.width       = '0%';
+  animateTankFill(0.15);
+  spinImpeller(false);
+  ['q-err','h-err','eff-err'].forEach(id => document.getElementById(id).classList.remove('show'));
+  ['q-val','h-val','eff-val'].forEach(id => document.getElementById(id).classList.remove('error'));
+}
+
+['q-slider','h-slider','eff-slider'].forEach(id => {
+  const sl = document.getElementById(id);
+  sl.style.setProperty('--pct', ((sl.value-sl.min)/(sl.max-sl.min)*100)+'%');
+});
+</script>
+</body>
+</html>
